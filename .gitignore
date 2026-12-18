@@ -1,0 +1,17 @@
+# 依赖与构建产物
+node_modules/
+frontend/dist/
+backend/target/
+target/
+*.exe
+
+# 本地数据与备份
+data/
+backups/
+
+# 其他
+*.log
+.DS_Store
+
+# WorkBuddy 本地记忆
+.workbuddy/
