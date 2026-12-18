@@ -4,6 +4,8 @@ frontend/dist/
 backend/target/
 target/
 *.exe
+# 根目录的成品 exe 需要入库，便于直接下载使用
+!cube-timer-backend.exe
 
 # 本地数据与备份
 data/
