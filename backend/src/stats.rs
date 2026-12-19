@@ -1,4 +1,4 @@
-//! 统计模块：最佳成绩、ao5、ao12、总次数与最近成绩序列。
+//! 统计模块：最佳成绩、ao5、ao12、ao50、ao100、总次数与最近成绩序列。
 
 use crate::store::Solve;
 use serde::Serialize;
@@ -11,6 +11,8 @@ pub struct Stats {
     pub best_ms: Option<u64>,
     pub ao5: Option<u64>,
     pub ao12: Option<u64>,
+    pub ao50: Option<u64>,
+    pub ao100: Option<u64>,
     pub count: usize,
     /// 最近成绩（按时间正序，最旧 → 最新），最多 RECENT_LIMIT 条。
     pub recent: Vec<u64>,
@@ -30,6 +32,8 @@ pub fn compute(solves: &[Solve]) -> Stats {
         best_ms: times.iter().min().copied(),
         ao5: average_of_last(&times, 5),
         ao12: average_of_last(&times, 12),
+        ao50: average_of_last(&times, 50),
+        ao100: average_of_last(&times, 100),
         count: times.len(),
         recent,
     }
@@ -105,11 +109,35 @@ mod tests {
     }
 
     #[test]
+    fn ao50_and_ao100_need_enough_solves() {
+        // 49 条时都不足
+        let times: Vec<u64> = (1..=49).map(|i| i * 100).collect();
+        let s = compute(&solves_with(&times));
+        assert_eq!(s.ao50, None);
+        assert_eq!(s.ao100, None);
+
+        // 第 50 条后 ao50 可用：100..5000 去掉 100 和 5000，平均 2550
+        let mut times50 = times.clone();
+        times50.push(5000);
+        let s = compute(&solves_with(&times50));
+        assert_eq!(s.ao50, Some(2550));
+        assert_eq!(s.ao100, None);
+
+        // 100 条时：ao50 取最近 50 条（5100..10000）→ 7550；ao100 取全部 → 5050
+        let times100: Vec<u64> = (1..=100).map(|i| i * 100).collect();
+        let s = compute(&solves_with(&times100));
+        assert_eq!(s.ao50, Some(7550));
+        assert_eq!(s.ao100, Some(5050));
+    }
+
+    #[test]
     fn empty_stats() {
         let s = compute(&[]);
         assert_eq!(s.best_ms, None);
         assert_eq!(s.ao5, None);
         assert_eq!(s.ao12, None);
+        assert_eq!(s.ao50, None);
+        assert_eq!(s.ao100, None);
         assert_eq!(s.count, 0);
         assert!(s.recent.is_empty());
     }

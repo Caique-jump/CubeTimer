@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { formatTime, formatWhen } from '../format.js';
+import SolveDetailModal from './SolveDetailModal.jsx';
 
 const TrashIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -15,7 +16,8 @@ const TrashIcon = () => (
 );
 
 /**
- * 成绩列表：最新在前，支持单条删除与清空全部（带二次确认弹窗）。
+ * 成绩列表：最新在前，支持单条删除、清空全部（带二次确认弹窗），
+ * 点击单条成绩打开详情弹窗（完整打乱 + 单次 ao5/ao12/ao50/ao100）。
  */
 export default function SolveList({
   cube,
@@ -24,6 +26,8 @@ export default function SolveList({
   onClear,
   modalOpen,
   onModalOpenChange,
+  detailSolve,
+  onSelectSolve,
 }) {
   const list = Array.isArray(solves) ? solves : [];
   const cancelRef = useRef(null);
@@ -84,17 +88,23 @@ export default function SolveList({
             const timeText = formatTime(solve.time_ms);
             return (
               <li key={solve.id} className="solve-row">
-                <span className="solve-index" title={`第 ${attemptNo} 次`}>
-                  {attemptNo}
-                </span>
-                <span className="solve-time">
-                  {timeText}
-                  {!timeText.includes(':') ? <span className="solve-time-unit">s</span> : null}
-                </span>
-                <span className="solve-scramble" title={solve.scramble}>
-                  {solve.scramble}
-                </span>
-                <span className="solve-when">{formatWhen(solve.created_at)}</span>
+                <button
+                  type="button"
+                  className="solve-open"
+                  title="点击查看完整打乱与单次统计"
+                  aria-label={`查看第 ${attemptNo} 次成绩详情`}
+                  onClick={() => onSelectSolve(solve.id)}
+                >
+                  <span className="solve-index" title={`第 ${attemptNo} 次`}>
+                    {attemptNo}
+                  </span>
+                  <span className="solve-time">
+                    {timeText}
+                    {!timeText.includes(':') ? <span className="solve-time-unit">s</span> : null}
+                  </span>
+                  <span className="solve-scramble">{solve.scramble}</span>
+                  <span className="solve-when">{formatWhen(solve.created_at)}</span>
+                </button>
                 <button
                   type="button"
                   className="btn btn-ghost-icon solve-delete"
@@ -109,6 +119,15 @@ export default function SolveList({
           })}
         </ol>
       )}
+
+      {/* 单次成绩详情：点击列表某一条时弹出完整打乱与单次 aoN 统计 */}
+      {detailSolve ? (
+        <SolveDetailModal
+          solves={list}
+          solve={detailSolve}
+          onClose={() => onSelectSolve(null)}
+        />
+      ) : null}
 
       {/* 弹窗挂到 body：玻璃卡片的 backdrop-filter 会让 fixed 定位相对卡片而不是视口 */}
       {modalOpen

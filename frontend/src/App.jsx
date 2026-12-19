@@ -6,18 +6,29 @@ import SolveList from './components/SolveList.jsx';
 import StatsPanel from './components/StatsPanel.jsx';
 import TimerScreen from './components/TimerScreen.jsx';
 
-const EMPTY_STATS = { best_ms: null, ao5: null, ao12: null, count: 0, recent: [] };
+const EMPTY_STATS = {
+  best_ms: null,
+  ao5: null,
+  ao12: null,
+  ao50: null,
+  ao100: null,
+  count: 0,
+  recent: [],
+};
 
 export default function App() {
   const [cube, setCube] = useState('3x3');
   const [phase, setPhase] = useState('idle'); // 计时器当前阶段：idle / ready / running
   const [modalOpen, setModalOpen] = useState(false);
+  const [detailId, setDetailId] = useState(null); // 正在查看详情的成绩 id
   const [scrambleData, setScrambleData] = useState(null);
   const [scrambleLoading, setScrambleLoading] = useState(false);
   const [scrambleError, setScrambleError] = useState('');
   const [solves, setSolves] = useState([]);
   const [stats, setStats] = useState(EMPTY_STATS);
   const [toast, setToast] = useState('');
+
+  const detailSolve = detailId == null ? null : solves.find((s) => s.id === detailId) || null;
 
   const cubeRef = useRef(cube);
   const scrambleRef = useRef('');
@@ -86,6 +97,7 @@ export default function App() {
     setScrambleData(null);
     setScrambleError('');
     setToast('');
+    setDetailId(null);
     refreshData(cube);
     loadScramble(cube);
   }, [cube, refreshData, loadScramble]);
@@ -128,6 +140,7 @@ export default function App() {
   const handleClear = useCallback(async () => {
     const target = cubeRef.current;
     setModalOpen(false);
+    setDetailId(null);
     try {
       await api.clearSolves(target);
     } catch (err) {
@@ -138,10 +151,10 @@ export default function App() {
 
   const handleCubeChange = useCallback(
     (next) => {
-      if (next === cubeRef.current || phase !== 'idle' || modalOpen) return;
+      if (next === cubeRef.current || phase !== 'idle' || modalOpen || detailSolve) return;
       setCube(next);
     },
-    [phase, modalOpen],
+    [phase, modalOpen, detailSolve],
   );
 
   const handleRefreshScramble = useCallback(() => {
@@ -171,7 +184,11 @@ export default function App() {
               <p className="brand-sub">魔方计时器 · 成绩只保存在本机</p>
             </div>
           </div>
-          <CubeSwitcher cube={cube} onChange={handleCubeChange} disabled={phase !== 'idle'} />
+          <CubeSwitcher
+            cube={cube}
+            onChange={handleCubeChange}
+            disabled={phase !== 'idle' || Boolean(detailSolve)}
+          />
         </header>
 
         <main className="workspace">
@@ -184,6 +201,8 @@ export default function App() {
               onClear={handleClear}
               modalOpen={modalOpen}
               onModalOpenChange={setModalOpen}
+              detailSolve={detailSolve}
+              onSelectSolve={setDetailId}
             />
           </div>
 
@@ -200,7 +219,7 @@ export default function App() {
               key={cube}
               cube={cube}
               armed={Boolean(scrambleData)}
-              suspended={modalOpen}
+              suspended={modalOpen || Boolean(detailSolve)}
               onSolve={handleSolve}
               onPhaseChange={setPhase}
             />

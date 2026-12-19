@@ -104,7 +104,7 @@ function TrendChart({ recent }) {
 }
 
 /**
- * 统计面板：最佳 / ao5 / ao12 / 总次数 + 最近成绩折线图。
+ * 统计面板：最佳 / ao5 / ao12 / ao50 / ao100 / 总次数 + 最近成绩折线图。
  */
 export default function StatsPanel({ cube, stats }) {
   const s = stats || {};
@@ -123,6 +123,8 @@ export default function StatsPanel({ cube, stats }) {
         <StatTile label="最佳成绩" value={formatTime(s.best_ms)} unit="s" empty={s.best_ms == null} />
         <StatTile label="ao5" value={formatTime(s.ao5)} unit="s" empty={s.ao5 == null} />
         <StatTile label="ao12" value={formatTime(s.ao12)} unit="s" empty={s.ao12 == null} />
+        <StatTile label="ao50" value={formatTime(s.ao50)} unit="s" empty={s.ao50 == null} />
+        <StatTile label="ao100" value={formatTime(s.ao100)} unit="s" empty={s.ao100 == null} />
         <StatTile label="总次数" value={String(s.count ?? 0)} unit="次" empty={false} />
       </div>
 
